@@ -1,0 +1,31 @@
+; Fichero generado por Ansible (roles/php_fpm/templates/pool.conf.j2)
+; Cliente: {{ item.nombre }} ({{ item.dominio }}) | Plan: {{ planes[item.plan].descripcion }}
+[{{ item.nombre }}]
+
+; Los procesos PHP del cliente trabajan con su usuario y su grupo
+user = {{ item.nombre }}
+group = {{ item.nombre }}
+
+; Escucha en la red de datos, en el puerto del cliente, y solo acepta
+; peticiones de Apache (máquina web)
+listen = {{ ip_datos_php }}:{{ php_puerto_base + item.uid }}
+listen.allowed_clients = {{ ip_datos_web }}
+
+; Número de procesos PHP: como mucho los de su plan
+pm = dynamic
+pm.max_children = {{ planes[item.plan].procesos }}
+pm.start_servers = 1
+pm.min_spare_servers = 1
+pm.max_spare_servers = 2
+
+; Aislamiento: PHP solo puede abrir ficheros de su espacio y de su carpeta privada
+php_admin_value[open_basedir] = {{ hosting_dir }}/{{ item.nombre }}/:{{ php_clientes_dir }}/{{ item.nombre }}/
+php_admin_value[session.save_path] = {{ php_clientes_dir }}/{{ item.nombre }}/sesiones
+php_admin_value[upload_tmp_dir] = {{ php_clientes_dir }}/{{ item.nombre }}/tmp
+php_admin_value[sys_temp_dir] = {{ php_clientes_dir }}/{{ item.nombre }}/tmp
+php_admin_value[disable_functions] = {{ php_funciones_desactivadas }}
+
+; Límites del plan (php_admin_value: el cliente no los puede cambiar)
+php_admin_value[memory_limit] = {{ planes[item.plan].memoria }}
+php_admin_value[upload_max_filesize] = {{ planes[item.plan].subida }}
+php_admin_value[post_max_size] = {{ planes[item.plan].subida }}

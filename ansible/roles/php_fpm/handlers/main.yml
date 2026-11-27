@@ -1,0 +1,17 @@
+- name: Recargar systemd
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+
+# Los dos se ejecutan con "notify: Reiniciar PHP-FPM", en este orden: si la
+# configuración tiene un error, el playbook se para antes de reiniciar y los
+# pools que ya funcionaban siguen funcionando.
+- name: Comprobar la configuración de PHP-FPM
+  ansible.builtin.command: "php-fpm{{ php_version }} --test"
+  changed_when: false
+  listen: Reiniciar PHP-FPM
+
+- name: Reiniciar el servicio PHP-FPM
+  ansible.builtin.service:
+    name: "php{{ php_version }}-fpm"
+    state: restarted
+  listen: Reiniciar PHP-FPM

@@ -1,0 +1,75 @@
+# Máquina php: un pool PHP-FPM por cliente. Cada pool es un grupo de procesos
+# PHP que trabaja con el usuario del cliente, escucha en su propio puerto de la
+# red de datos y tiene los límites de su plan.
+
+- name: Instalar PHP-FPM y las extensiones de PHP de las aplicaciones
+  ansible.builtin.apt:
+    name: "{{ paquetes_php }}"
+    state: present
+
+# Los pools escuchan en la IP de la red de datos: al arrancar la máquina,
+# PHP-FPM tiene que esperar a que la red esté configurada o no podrá usarla.
+- name: Crear la carpeta de ajustes del servicio PHP-FPM
+  ansible.builtin.file:
+    path: "/etc/systemd/system/php{{ php_version }}-fpm.service.d"
+    state: directory
+    mode: "0755"
+
+- name: PHP-FPM arranca cuando la red ya está configurada
+  ansible.builtin.copy:
+    dest: "/etc/systemd/system/php{{ php_version }}-fpm.service.d/esperar-red.conf"
+    content: |
+      # Fichero generado por Ansible (roles/php_fpm)
+      [Unit]
+      Wants=network-online.target
+      After=network-online.target
+    mode: "0644"
+  notify: Recargar systemd
+
+# ---------- Alta de clientes ----------
+
+- name: Crear la carpeta de los datos privados de PHP de los clientes
+  ansible.builtin.file:
+    path: "{{ php_clientes_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+# Sesiones y ficheros temporales de cada cliente, que solo él puede ver
+# (por defecto PHP los guarda en /tmp y /var/lib/php, compartidos por todos)
+- name: Crear la carpeta privada de cada cliente
+  ansible.builtin.file:
+    path: "{{ php_clientes_dir }}/{{ item.0.nombre }}/{{ item.1 }}"
+    state: directory
+    owner: "{{ item.0.nombre }}"
+    group: "{{ item.0.nombre }}"
+    mode: "0700"
+  loop: "{{ clientes_alta | product(['', 'sesiones', 'tmp']) | list }}"
+  loop_control:
+    label: "{{ item.0.nombre }}/{{ item.1 }}"
+
+- name: Crear el pool PHP-FPM de cada cliente con los límites de su plan
+  ansible.builtin.template:
+    src: pool.conf.j2
+    dest: "/etc/php/{{ php_version }}/fpm/pool.d/{{ item.nombre }}.conf"
+    mode: "0644"
+  loop: "{{ clientes_alta }}"
+  loop_control:
+    label: "{{ item.nombre }} ({{ item.plan }}, puerto {{ php_puerto_base + item.uid }})"
+  notify: Reiniciar PHP-FPM
+
+# El pool www que trae Debian trabaja con www-data para todos: no se usa.
+# (Solo se borra si hay clientes: PHP-FPM no arranca sin ningún pool.)
+- name: Borrar el pool www que trae PHP-FPM
+  ansible.builtin.file:
+    path: "/etc/php/{{ php_version }}/fpm/pool.d/www.conf"
+    state: absent
+  when: clientes_alta | length > 0
+  notify: Reiniciar PHP-FPM
+
+- name: PHP-FPM arrancado y activo al inicio
+  ansible.builtin.service:
+    name: "php{{ php_version }}-fpm"
+    state: started
+    enabled: true

@@ -1,0 +1,27 @@
+# Se ejecuta al principio del playbook (ver site.yaml): hay que parar los
+# procesos PHP de un cliente antes de borrar su usuario (userdel no borra un
+# usuario que tiene procesos funcionando) y antes de desmontar su espacio.
+
+- name: Borrar el pool PHP-FPM de los clientes de baja
+  ansible.builtin.file:
+    path: "/etc/php/{{ php_version }}/fpm/pool.d/{{ item.nombre }}.conf"
+    state: absent
+  loop: "{{ clientes_baja }}"
+  loop_control:
+    label: "{{ item.nombre }}"
+  register: pools_borrados
+
+# Se reinicia en el momento (no con un handler, que esperaría al final)
+- name: Reiniciar PHP-FPM para parar los procesos de los clientes de baja
+  ansible.builtin.service:
+    name: "php{{ php_version }}-fpm"
+    state: restarted
+  when: pools_borrados is changed
+
+- name: Borrar la carpeta privada de los clientes de baja
+  ansible.builtin.file:
+    path: "{{ php_clientes_dir }}/{{ item.nombre }}"
+    state: absent
+  loop: "{{ clientes_baja }}"
+  loop_control:
+    label: "{{ item.nombre }}"
