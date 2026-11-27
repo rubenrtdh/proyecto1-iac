@@ -1,0 +1,25 @@
+# Versión de PHP de Debian 13 (da nombre al servicio y a las carpetas de PHP-FPM)
+php_version: "8.4"
+
+# PHP-FPM y las extensiones de PHP de todas las aplicaciones del hosting
+# (mariadb-client solo para hacer pruebas de conexión a la base de datos)
+paquetes_php:
+  - php-fpm
+  - php-mysql
+  - php-mbstring
+  - php-xml
+  - php-curl
+  - php-gd
+  - php-intl
+  - php-zip
+  - mariadb-client
+
+# Carpeta privada de cada cliente para sus sesiones y ficheros temporales
+php_clientes_dir: /var/lib/php-clientes
+
+# Funciones de PHP desactivadas en todos los pools (ejecutar comandos del sistema)
+php_funciones_desactivadas: exec,passthru,shell_exec,system,proc_open,popen
+
+# php ejecuta el código de los clientes y escribe en su espacio (subidas de
+# WordPress...): lo monta en lectura y escritura
+nfs_opciones: rw,hard,noatime,_netdev

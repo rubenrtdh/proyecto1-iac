@@ -8,9 +8,19 @@ paquetes_comunes:
 ip_datos_web: 10.0.0.10
 ip_datos_bd: 10.0.0.20
 ip_datos_nas: 10.0.0.30
+ip_datos_php: 10.0.0.40
 
 # NAS: carpeta donde se guarda un directorio por cliente (se exporta por NFS)
 nas_export_dir: /srv/nfs/clientes
+
+# web y php montan el espacio de cada cliente en la MISMA ruta: Apache le pasa
+# a PHP-FPM la ruta del fichero .php y PHP la tiene que encontrar igual.
+hosting_dir: /var/www/clientes
+
+# Puerto del pool PHP-FPM de cada cliente en la máquina php = base + uid
+# (libro, uid 2001 -> 9001; blog, uid 2002 -> 9002). Como el uid no se repite,
+# el puerto tampoco.
+php_puerto_base: 7000
 
 # Datos del hosting
 hosting_nombre: Hosting Rubén
@@ -21,11 +31,21 @@ aplicaciones_validas:
   - guestbook
   - wordpress
 
+# Cada plan fija los límites del pool PHP-FPM del cliente
+#   procesos: procesos PHP a la vez (visitas atendidas a la vez)
+#   memoria:  memoria máxima de cada proceso PHP
+#   subida:   tamaño máximo de un fichero subido
 planes:
   basico:
     descripcion: Plan básico
+    procesos: 3
+    memoria: 128M
+    subida: 8M
   premium:
     descripcion: Plan premium
+    procesos: 8
+    memoria: 256M
+    subida: 64M
 
 # Listas calculadas a partir de clientes.yaml (no hay que tocarlas)
 clientes_alta: "{{ clientes | selectattr('estado', 'equalto', 'alta') | list }}"
