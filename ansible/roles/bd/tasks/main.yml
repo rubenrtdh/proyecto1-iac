@@ -29,16 +29,29 @@
   loop_control:
     label: "{{ item.nombre }}"
 
-- name: Crear el usuario de cada cliente (solo su base de datos y solo desde web)
+# El PHP de los clientes se ejecuta en la máquina php: solo se conectan desde ahí
+- name: Crear el usuario de cada cliente (solo su base de datos y solo desde php)
   community.mysql.mysql_user:
     name: "{{ item.nombre }}_user"
     password: "{{ vault_secretos[item.nombre].db_password }}"
-    host: "{{ ip_datos_web }}"
+    host: "{{ ip_datos_php }}"
     priv: "{{ item.nombre }}.*:ALL"
     column_case_sensitive: true
     state: present
     login_unix_socket: "{{ mysql_socket }}"
   loop: "{{ clientes_alta }}"
+  loop_control:
+    label: "{{ item.nombre }}_user@{{ ip_datos_php }}"
+
+# Hasta la modificación 3 se conectaban desde web: esos usuarios ya no sirven
+- name: Borrar los usuarios antiguos que se conectaban desde web
+  community.mysql.mysql_user:
+    name: "{{ item.nombre }}_user"
+    host: "{{ ip_datos_web }}"
+    column_case_sensitive: true
+    state: absent
+    login_unix_socket: "{{ mysql_socket }}"
+  loop: "{{ clientes }}"
   loop_control:
     label: "{{ item.nombre }}_user@{{ ip_datos_web }}"
 
@@ -78,13 +91,13 @@
 - name: Borrar el usuario de los clientes de baja
   community.mysql.mysql_user:
     name: "{{ item.nombre }}_user"
-    host: "{{ ip_datos_web }}"
+    host: "{{ ip_datos_php }}"
     column_case_sensitive: true
     state: absent
     login_unix_socket: "{{ mysql_socket }}"
   loop: "{{ clientes_baja }}"
   loop_control:
-    label: "{{ item.nombre }}_user@{{ ip_datos_web }}"
+    label: "{{ item.nombre }}_user@{{ ip_datos_php }}"
 
 - name: Borrar la base de datos de los clientes de baja
   community.mysql.mysql_db:
