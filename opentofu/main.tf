@@ -16,6 +16,12 @@ locals {
       usuario  = "debian"
       ip_datos = "10.0.0.30"
     }
+    # Servidor PHP: ejecuta el PHP de los clientes (un pool PHP-FPM por cliente)
+    php = {
+      imagen   = var.base_image_debian
+      usuario  = "debian"
+      ip_datos = "10.0.0.40"
+    }
   }
 }
 
