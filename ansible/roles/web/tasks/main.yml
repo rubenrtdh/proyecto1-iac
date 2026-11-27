@@ -1,12 +1,43 @@
-- name: Instalar Apache y PHP
+- name: Instalar Apache
   ansible.builtin.apt:
     name: "{{ paquetes_web }}"
     state: present
+
+# Desde la modificación 3 PHP se ejecuta en la máquina php. Si web tenía
+# PHP de antes, se desinstala (con autoremove se van también sus dependencias).
+- name: Desinstalar el PHP que tenía web
+  ansible.builtin.apt:
+    name: "{{ paquetes_web_antiguos }}"
+    state: absent
+    purge: true
+    autoremove: true
+  notify: Reiniciar Apache
 
 - name: Activar el módulo rewrite
   ansible.builtin.command: a2enmod rewrite
   args:
     creates: /etc/apache2/mods-enabled/rewrite.load
+  notify: Reiniciar Apache
+
+# mod_php obligaba a usar mpm_prefork (un proceso por visita). Sin él, Apache
+# vuelve a mpm_event, el que trae Debian por defecto y el recomendado con PHP-FPM.
+- name: Desactivar mpm_prefork
+  ansible.builtin.command: a2dismod mpm_prefork
+  args:
+    removes: /etc/apache2/mods-enabled/mpm_prefork.load
+  notify: Reiniciar Apache
+
+- name: Activar mpm_event
+  ansible.builtin.command: a2enmod mpm_event
+  args:
+    creates: /etc/apache2/mods-enabled/mpm_event.load
+  notify: Reiniciar Apache
+
+# proxy_fcgi (activa también proxy): Apache pasa los .php a PHP-FPM
+- name: Activar el módulo proxy_fcgi
+  ansible.builtin.command: a2enmod proxy_fcgi
+  args:
+    creates: /etc/apache2/mods-enabled/proxy_fcgi.load
   notify: Reiniciar Apache
 
 # ---------- Página por defecto del hosting ----------

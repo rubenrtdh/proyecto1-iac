@@ -1,14 +1,21 @@
 # Fichero generado por Ansible (roles/web/templates/vhost.conf.j2)
 # Cliente: {{ item.nombre }} | Aplicación: {{ item.aplicacion }} | Plan: {{ item.plan }}
 # Sus ficheros están en el NAS ({{ ip_datos_nas }}:{{ nas_export_dir }}/{{ item.nombre }})
+# Su PHP se ejecuta en la máquina php ({{ ip_datos_php }}), en su pool (puerto {{ php_puerto_base + item.uid }})
 <VirtualHost *:80>
     ServerName {{ item.dominio }}
     DocumentRoot {{ hosting_dir }}/{{ item.nombre }}
+    DirectoryIndex index.php index.html
 
     <Directory {{ hosting_dir }}/{{ item.nombre }}>
         AllowOverride All
         Require all granted
     </Directory>
+
+    # Apache no ejecuta PHP: pasa los .php al pool PHP-FPM del cliente
+    <FilesMatch "\.php$">
+        SetHandler "proxy:fcgi://{{ ip_datos_php }}:{{ php_puerto_base + item.uid }}"
+    </FilesMatch>
 
     # Recomendado cuando los ficheros están en un sistema de ficheros de red
     EnableSendfile Off

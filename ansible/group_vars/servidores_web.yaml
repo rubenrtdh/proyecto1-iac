@@ -1,9 +1,13 @@
-# Paquetes del servidor web (con las extensiones de PHP de todas las
-# aplicaciones que ofrece el hosting)
+# Paquetes del servidor web. Ya no lleva PHP: Apache sirve los ficheros
+# estáticos y pasa los .php a la máquina php (PHP-FPM) con proxy_fcgi.
 paquetes_web:
   - apache2
+
+# PHP que tenía web hasta la modificación 3 y que se desinstala
+# (libapache2-mod-php* incluye el de la versión concreta: libapache2-mod-php8.4)
+paquetes_web_antiguos:
+  - libapache2-mod-php*
   - php
-  - libapache2-mod-php
   - php-mysql
   - php-mbstring
   - php-xml
@@ -11,11 +15,9 @@ paquetes_web:
   - php-gd
   - php-intl
   - php-zip
-  - mariadb-client
 
-# Directorios del hosting
-hosting_dir: /var/www/clientes       # aquí se monta el directorio de cada cliente
-hosting_pagina_dir: /var/www/hosting # página por defecto del hosting
+# Página por defecto del hosting
+hosting_pagina_dir: /var/www/hosting
 
-# Opciones de montaje NFS de los directorios de los clientes
-nfs_opciones: rw,hard,noatime,_netdev
+# web solo lee los ficheros de los clientes: los monta en solo lectura
+nfs_opciones: ro,hard,noatime,_netdev
