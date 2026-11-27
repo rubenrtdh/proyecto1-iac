@@ -30,13 +30,15 @@
   loop_control:
     label: "{{ item.nombre }}"
 
+# 0600: solo lo lee el cliente (su pool PHP). Apache (www-data) ya no lo
+# necesita, así que no puede ver la contraseña de la base de datos.
 - name: Generar el config.php de cada cliente con sus datos de conexión
   ansible.builtin.template:
     src: config.php.j2
     dest: "{{ nas_export_dir }}/{{ item.nombre }}/config.php"
     owner: "{{ item.nombre }}"
     group: www-data
-    mode: "0640"
+    mode: "0600"
   loop: "{{ clientes_guestbook }}"
   loop_control:
     label: "{{ item.nombre }}"

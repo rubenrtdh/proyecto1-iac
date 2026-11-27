@@ -1,5 +1,6 @@
 # Fichero generado por Ansible (roles/nas/templates/clientes.exports.j2)
-# Un espacio por cliente de alta, que solo puede montar el servidor web.
+# Un espacio por cliente de alta. Solo lo montan web (solo lectura: sirve los
+# ficheros estáticos) y php (lectura y escritura: ejecuta el PHP del cliente).
 {% for c in clientes_alta %}
-{{ nas_export_dir }}/{{ c.nombre }} {{ ip_datos_web }}({{ nfs_export_opciones }})
+{{ nas_export_dir }}/{{ c.nombre }} {{ ip_datos_web }}({{ nfs_export_opciones_web }}) {{ ip_datos_php }}({{ nfs_export_opciones_php }})
 {% endfor %}

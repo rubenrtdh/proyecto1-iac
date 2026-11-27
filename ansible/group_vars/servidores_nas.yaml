@@ -1,8 +1,9 @@
 # Carpetas temporales de Ansible para trabajar como el usuario de cada cliente
 clientes_tmp_dir: /var/lib/ansible-clientes
 
-# Opciones de cada exportación NFS
-nfs_export_opciones: rw,sync,no_subtree_check,root_squash
+# Opciones de las exportaciones NFS: web solo lee (ro) y php lee y escribe (rw)
+nfs_export_opciones_web: ro,sync,no_subtree_check,root_squash
+nfs_export_opciones_php: rw,sync,no_subtree_check,root_squash
 
 # Aplicación guestbook (se despliega en el NAS)
 guestbook_repo: https://github.com/josedom24/guestbook_php.git

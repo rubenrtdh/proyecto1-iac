@@ -3,7 +3,7 @@
     name: nfs-common
     state: present
 
-- name: Montar desde el NAS el espacio de cada cliente en su DocumentRoot
+- name: Montar desde el NAS el espacio de cada cliente (web en solo lectura, php en lectura y escritura)
   ansible.posix.mount:
     src: "{{ ip_datos_nas }}:{{ nas_export_dir }}/{{ item.nombre }}"
     path: "{{ hosting_dir }}/{{ item.nombre }}"

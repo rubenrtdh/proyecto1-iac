@@ -1,4 +1,5 @@
-# Se ejecuta antes de que el NAS borre el espacio del cliente (ver site.yaml).
+# Se ejecuta en web y en php antes de que el NAS borre el espacio del cliente
+# (ver site.yaml).
 # state: absent desmonta, lo quita de /etc/fstab y borra el punto de montaje.
 - name: Desmontar el espacio de los clientes de baja
   ansible.posix.mount:

@@ -1,6 +1,6 @@
 # Se ejecuta en el NAS: WordPress se descarga una vez y se descomprime en el
-# espacio de cada cliente. Las extensiones de PHP se instalan en web
-# (group_vars/servidores_web.yaml), que es donde se ejecuta PHP.
+# espacio de cada cliente. Las extensiones de PHP se instalan en la máquina php
+# (group_vars/servidores_php.yaml), que es donde se ejecuta PHP.
 
 - name: Descargar WordPress una sola vez para todos los clientes
   ansible.builtin.get_url:
@@ -23,26 +23,39 @@
   loop_control:
     label: "{{ item.nombre }}"
 
+# 0600: solo lo lee el cliente (su pool PHP), Apache no
 - name: Generar el wp-config.php de cada cliente
   ansible.builtin.template:
     src: wp-config.php.j2
     dest: "{{ nas_export_dir }}/{{ item.nombre }}/wp-config.php"
     owner: "{{ item.nombre }}"
     group: www-data
-    mode: "0640"
+    mode: "0600"
   loop: "{{ clientes_wordpress }}"
   loop_control:
     label: "{{ item.nombre }}"
 
-# Apache (www-data) tiene que poder escribir en wp-content para guardar las
-# imágenes que se suben al blog.
-- name: wp-content con permiso de escritura para el grupo www-data
+# Ahora quien escribe en wp-content (imágenes, plugins) es el pool PHP, que
+# trabaja con el usuario del cliente: www-data ya no necesita escribir.
+- name: wp-content solo con permiso de escritura para el cliente
   ansible.builtin.file:
     path: "{{ nas_export_dir }}/{{ item.nombre }}/wp-content"
     state: directory
     owner: "{{ item.nombre }}"
     group: www-data
-    mode: "2770"
+    mode: "2750"
+  loop: "{{ clientes_wordpress }}"
+  loop_control:
+    label: "{{ item.nombre }}"
+
+# Lo que subió Apache antes de la modificación 3 es de www-data: pasa a ser del
+# cliente para que su pool PHP lo pueda cambiar o borrar.
+- name: Todo wp-content pasa a ser del cliente
+  ansible.builtin.file:
+    path: "{{ nas_export_dir }}/{{ item.nombre }}/wp-content"
+    owner: "{{ item.nombre }}"
+    group: www-data
+    recurse: true
   loop: "{{ clientes_wordpress }}"
   loop_control:
     label: "{{ item.nombre }}"

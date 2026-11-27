@@ -36,7 +36,7 @@
     state: directory
     mode: "0755"
 
-- name: Exportar el espacio de cada cliente solo al servidor web
+- name: Exportar el espacio de cada cliente a web (solo lectura) y a php
   ansible.builtin.template:
     src: clientes.exports.j2
     dest: /etc/exports.d/clientes.exports
