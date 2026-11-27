@@ -14,6 +14,19 @@
         quiet: true
       run_once: true
 
+    - name: Límites correctos en cada plan
+      ansible.builtin.assert:
+        that:
+          - item.value.procesos is integer and item.value.procesos >= 1
+          - item.value.memoria is match('^[0-9]+M$')
+          - item.value.subida is match('^[0-9]+M$')
+        fail_msg: "El plan '{{ item.key }}' tiene límites incorrectos (procesos >= 1, memoria y subida en M)"
+        quiet: true
+      loop: "{{ planes | dict2items }}"
+      loop_control:
+        label: "{{ item.key }}"
+      run_once: true
+
     - name: Datos correctos en cada cliente
       ansible.builtin.assert:
         that:
@@ -43,11 +56,20 @@
   roles:
     - bd
 
-# Una baja se hace en orden: primero web deja de usar el espacio del cliente
-# (lo desmonta) y después el NAS lo borra. Si se borrara antes, web se quedaría
-# con un montaje roto.
-- name: Desmontar en web el espacio de los clientes de baja
-  hosts: servidores_web
+# Una baja se hace en orden: primero se paran los procesos PHP del cliente,
+# después web y php dejan de usar su espacio (lo desmontan) y por último el NAS
+# lo borra. Si se borrara antes, web y php se quedarían con un montaje roto.
+- name: Parar en php los pools de los clientes de baja
+  hosts: servidores_php
+  become: true
+  tasks:
+    - name: Borrar el pool PHP-FPM de los clientes de baja
+      ansible.builtin.include_role:
+        name: php_fpm
+        tasks_from: baja
+
+- name: Desmontar en web y php el espacio de los clientes de baja
+  hosts: servidores_web:servidores_php
   become: true
   tasks:
     - name: Desmontar el espacio de los clientes de baja
@@ -63,6 +85,16 @@
     - nas
     - guestbook
     - wordpress
+
+# PHP va antes que web: cuando Apache empiece a pasarle los .php, los pools
+# ya tienen que estar funcionando.
+- name: Servidor PHP
+  hosts: servidores_php
+  become: true
+  roles:
+    - usuarios_clientes
+    - nfs_cliente
+    - php_fpm
 
 - name: Servidor web
   hosts: servidores_web
