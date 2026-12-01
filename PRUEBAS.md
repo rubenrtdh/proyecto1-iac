@@ -58,20 +58,21 @@ su propio espacio.
 ### 2.1. Lo que se guarda en el espacio del cliente en el NAS lo sirve la web
 
 * Dónde: en mi equipo, en el directorio `ansible/` (se escribe un fichero en el NAS,
-  se pide a la web desde mi equipo, se mira en `web` y se borra)
+  se pide a la web desde mi equipo, se mira en `web` con el usuario de Apache y se
+  borra)
 * Orden:
 
   ```
   ansible nas -b -m shell -a "echo 'hola desde el NAS' > /srv/nfs/clientes/libro/nas.txt && chown libro:www-data /srv/nfs/clientes/libro/nas.txt"
   curl -s http://www.ruben.org/nas.txt
-  ansible web -a "ls -l /var/www/clientes/libro/nas.txt"
+  ansible web -b -m shell -a "sudo -u www-data ls -l /var/www/clientes/libro/nas.txt"
   ansible nas -b -a "rm /srv/nfs/clientes/libro/nas.txt"
   ```
 
 * Resultado esperado:
   * El `curl` devuelve `hola desde el NAS`: el fichero solo se ha creado en el NAS y la
     web lo sirve sin copiarlo.
-  * En `web` el fichero aparece con el mismo dueño que en el NAS:
+  * En `web`, Apache (`www-data`) ve el fichero con el mismo dueño que en el NAS:
     `-rw-r--r-- 1 libro www-data 18 ... /var/www/clientes/libro/nas.txt`.
 
 ### 2.2. Cada cliente solo puede entrar en su propio espacio
